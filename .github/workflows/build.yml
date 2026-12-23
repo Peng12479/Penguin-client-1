@@ -1,4 +1,5 @@
 
+
 name: Penguin Client Build
 
 on:
@@ -14,30 +15,34 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Extract Penguin Client source
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y unzip
+          unzip -q penguin-client-overhaul-source.zip -d extracted
 
       - name: Set up Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
 
-      - name: Grant Gradle permissions
-        run: chmod +x ./gradlew
+      - name: Build and test Penguin Client
+        working-directory: extracted/penguin_work
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --stacktrace
 
-      - name: Build Penguin Client
-        run: ./gradlew build --no-daemon
-
-      - name: Upload build artifacts
+      - name: Upload compiled JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Penguin-Client-Build
-          path: |
-            build/libs/*.jar
-            !build/libs/*-sources.jar
+          name: Penguin-Client-JAR
+          path: extracted/penguin_work/build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
